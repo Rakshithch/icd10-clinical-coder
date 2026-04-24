@@ -56,33 +56,62 @@ Clinical Note (text)
 
 ```
 ├── train_icd10_gpu.py       # Full GPU training script (A10G/A100 ready)
+├── inference.py             # Quick inference demo — run any clinical note
+├── requirements.txt         # All dependencies
 ├── data/
 │   └── prepare_dataset.py   # Dataset audit, cleaning, reformatting
 ├── eval/
 │   └── evaluate.py          # Exact match + chapter-level evaluation
-├── README.md
+└── README.md
 ```
 
 ---
 
 ## 🚀 Quick Start
 
-### Use the Model (Inference)
+### Run Inference
+
+```bash
+pip install -r requirements.txt
+python inference.py --note "Patient with lower back pain, L4-L5 disc herniation confirmed by MRI"
+# Output: M51.16
+```
+
+### Evaluate the Model
+
+```bash
+python eval/evaluate.py --model Rakshithch/qwen2.5-0.5b-icd10cm-coder \
+                        --n_samples 500
+```
+
+### Run Full GPU Training
+
+```bash
+pip install -r requirements.txt
+python train_icd10_gpu.py
+# Trains Qwen2.5-1.5B on full 366K dataset (~4 hours on A10G)
+```
+
+---
+
+## 💡 Use the Model (Python)
 
 ```python
 from transformers import AutoModelForCausalLM, AutoTokenizer
 from peft import PeftModel
+import torch
 
 base_model = AutoModelForCausalLM.from_pretrained("Qwen/Qwen2.5-0.5B-Instruct")
 model = PeftModel.from_pretrained(base_model, "Rakshithch/qwen2.5-0.5b-icd10cm-coder")
 tokenizer = AutoTokenizer.from_pretrained("Qwen/Qwen2.5-0.5B-Instruct")
 
-prompt = """You are a medical coding assistant. Assign the correct ICD-10-CM code.
-
-Clinical note: Patient presents with lower back pain radiating to left leg. 
-MRI confirms L4-L5 disc herniation with nerve compression.
-
-ICD-10-CM Code:"""
+prompt = """<|im_start|>system
+You are a medical coding assistant specializing in ICD-10-CM diagnosis codes.<|im_end|>
+<|im_start|>user
+Patient presents with lower back pain radiating to left leg.
+MRI confirms L4-L5 disc herniation with nerve compression.<|im_end|>
+<|im_start|>assistant
+"""
 
 inputs = tokenizer(prompt, return_tensors="pt")
 output = model.generate(**inputs, max_new_tokens=20)
@@ -90,19 +119,9 @@ print(tokenizer.decode(output[0], skip_special_tokens=True))
 # Expected: M51.16
 ```
 
-### Run Full GPU Training
-
-```bash
-pip install torch transformers trl peft datasets trackio accelerate
-python train_icd10_gpu.py
-# Trains Qwen2.5-1.5B on full 366K dataset (~4 hours on A10G)
-```
-
 ---
 
 ## 📚 Literature Foundation
-
-This project is grounded in peer-reviewed research:
 
 | Technique | Paper | Key Finding |
 |-----------|-------|-------------|
@@ -114,14 +133,14 @@ This project is grounded in peer-reviewed research:
 
 ## 🔗 Healthcare Context
 
-This model is designed to integrate into a **healthcare claims analytics pipeline**:
+This model integrates into a full **healthcare claims analytics pipeline**:
 
 ```
-X12 EDI 837 Claims → ETL Pipeline → ICD-10 Coder (this model) → 
+X12 EDI 837 Claims → ETL Pipeline → ICD-10 Coder (this model) →
 Denial Rate Analysis → Snowflake Data Warehouse → Power BI Dashboard
 ```
 
-Related projects in this pipeline:
+Related projects:
 - [Healthcare Claims ETL Pipeline](https://github.com/Rakshithch/healthcare-claims-etl)
 - [Snowflake Healthcare Claims Analytics](https://github.com/Rakshithch/snowflake-healthcare-claims)
 
@@ -140,7 +159,7 @@ Related projects in this pipeline:
 ## 👤 Author
 
 **Rakshith Chandupatla** — Data Analyst & ML Engineer  
-📧 rakshith.ch04@gmail.com  
+📧 rakshith.ch04@gmail.com | 📱 862-215-6222  
 🔗 [LinkedIn](https://linkedin.com/in/rakshith-chandupatla) | [GitHub](https://github.com/Rakshithch) | [HuggingFace](https://huggingface.co/Rakshithch)
 
 ---
